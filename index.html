@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BobSpeaker - Luyện Nói Tiếng Tây Ban Nha</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* Custom animations */
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .animate-pulse-ring {
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes fade-in-up {
+            0% { opacity: 0; transform: translate(-50%, 10px); }
+            100% { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-900 font-sans antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // 1. TỪ ĐIỂN TÂY BAN NHA - VIỆT (TÍCH HỢP)
+        // ==========================================
+        const VOCAB_DICT = {
+            "buenos": "tốt lành", "días": "ngày/buổi sáng", "cómo": "như thế nào", "estás": "bạn (đang)", "hoy": "hôm nay",
+            "me": "tôi/cho tôi", "llamo": "tên là/gọi", "encantado": "hân hạnh/rất vui", "de": "của/từ", "conocerte": "gặp bạn",
+            "dónde": "ở đâu", "eres": "bạn là", "soy": "tôi là", "vietnam": "Việt Nam", "cuántos": "bao nhiêu", "años": "tuổi/năm",
+            "tienes": "bạn có", "a": "đến/tới/ở", "qué": "cái gì", "te": "bạn/cho bạn", "dedicas": "làm nghề/cống hiến", 
+            "estudiante": "sinh viên", "gusta": "thích", "escuchar": "nghe", "música": "âm nhạc", "cuáles": "những cái nào", 
+            "son": "là (số nhiều)", "tus": "của bạn", "pasatiempos": "sở thích", "puedes": "bạn có thể", "ayudarme": "giúp tôi", 
+            "un": "một", "poco": "một chút", "muchas": "nhiều", "gracias": "cảm ơn", "nada": "không có gì", "lo": "nó/điều đó", 
+            "siento": "cảm thấy/rất tiếc", "no": "không", "entiendo": "hiểu", "podrías": "bạn có thể", "repetir": "nhắc lại", 
+            "eso": "điều đó", "por": "bởi/vì", "favor": "làm ơn/đặc ân", "hasta": "cho đến khi", "luego": "sau/hẹn gặp lại", 
+            "hermanos": "anh em", "o": "hoặc", "hermanas": "chị em", "cuál": "cái nào", "es": "là", "tu": "của bạn", 
+            "número": "số", "teléfono": "điện thoại", "usas": "bạn sử dụng", "redes": "mạng lưới", "sociales": "xã hội", 
+            "tengo": "tôi có", "que": "rằng/phải", "irme": "rời đi", "ahora": "bây giờ", "tengas": "bạn có", "buen": "tốt", 
+            "día": "ngày", "gustaría": "muốn (lịch sự)", "reservar": "đặt chỗ", "una": "một", "mesa": "cái bàn", "para": "cho/để", 
+            "dos": "hai", "podría": "có thể", "ver": "nhìn/xem", "el": "cái/chiếc", "menú": "thực đơn", "especialidad": "đặc sản", 
+            "del": "của (de+el)", "chef": "đầu bếp", "alérgico": "dị ứng", "los": "những", "cacahuetes": "đậu phộng", 
+            "tomaré": "tôi sẽ lấy", "porción": "phần", "pollo": "thịt gà", "frito": "chiên/rán", "la": "cái/chiếc", 
+            "comida": "thức ăn", "está": "đang/ở", "muy": "rất", "deliciosa": "ngon", "traerme": "mang cho tôi", "más": "thêm/hơn", 
+            "agua": "nước", "este": "này", "plato": "món ăn/đĩa", "salado": "mặn", "mí": "tôi", "nos": "chúng tôi", 
+            "pedir": "gọi món", "algún": "một vài", "postre": "tráng miệng", "cuenta": "hóa đơn", "aceptan": "chấp nhận", 
+            "tarjetas": "thẻ", "crédito": "tín dụng", "pagaré": "tôi sẽ trả", "en": "trong/bằng", "efectivo": "tiền mặt", 
+            "quédate": "giữ lấy", "con": "với", "cambio": "tiền thừa", "puedo": "tôi có thể", "esto": "cái này", 
+            "llevar": "mang đi", "salud": "sức khỏe/cạn ly", "muéstrame": "cho tôi xem", "bebidas": "đồ uống", 
+            "cuánto": "bao nhiêu", "tarda": "mất bao lâu", "vegetariano": "người ăn chay", "tener": "có", "algunas": "một vài", 
+            "servilletas": "khăn giấy", "extra": "thêm", "empacar": "đóng gói", "sobras": "đồ ăn thừa", "cuesta": "có giá", 
+            "esta": "này", "camisa": "áo sơ mi", "caro": "đắt", "hay": "có (tồn tại)", "descuento": "giảm giá", 
+            "color": "màu sắc", "diferente": "khác nhau", "estoy": "tôi (đang)", "buscando": "tìm kiếm", "talla": "kích cỡ", 
+            "probador": "phòng thử đồ", "queda": "vừa vặn", "perfectamente": "hoàn hảo", "apretado": "chật", "solo": "chỉ", 
+            "mirando": "nhìn/xem", "llevaré": "tôi sẽ mang", "devolver": "trả lại", "artículo": "món đồ", "defectuoso": "bị lỗi", 
+            "hora": "giờ", "cierra": "đóng cửa", "tienda": "cửa hàng", "recibo": "biên lai", "producto": "sản phẩm", 
+            "agotado": "hết hàng", "compra": "mua", "uno": "một", "y": "và", "llévate": "mang đi", "otro": "khác", 
+            "gratis": "miễn phí", "oferta": "khuyến mãi", "pagar": "thanh toán", "demasiado": "quá", "permitir": "chi trả/cho phép", 
+            "viene": "đi kèm", "garantía": "bảo hành", "envuélvelo": "gói nó lại", "regalo": "quà tặng", "mostrarme": "chỉ cho tôi", 
+            "camino": "con đường", "al": "đến (a+el)", "museo": "bảo tàng", "estación": "nhà ga", "metro": "tàu điện ngầm", 
+            "cercana": "gần nhất", "ve": "đi", "recto": "thẳng", "gira": "rẽ", "izquierda": "bên trái", "intersección": "ngã tư", 
+            "justo": "ngay", "lado": "bên cạnh", "banco": "ngân hàng", "tan": "như thế", "lejos": "xa", "aquí": "ở đây", 
+            "unos": "khoảng/vài", "diez": "mười", "minutos": "phút", "caminando": "đi bộ", "tomar": "bắt (xe)", 
+            "autobús": "xe buýt", "cinco": "năm", "billete": "vé", "aeropuerto": "sân bay", "sale": "rời đi", "próximo": "tiếp theo", 
+            "tren": "tàu hỏa", "llego": "tôi đến", "tarde": "muộn", "tráfico": "giao thông", "llama": "gọi", "conduce": "lái xe", 
+            "despacio": "chậm", "deténgase": "dừng lại", "esa": "đó", "esquina": "góc phố", "perdido": "bị lạc", "mapa": "bản đồ", 
+            "camines": "đi bộ", "rápido": "nhanh", "señalarlo": "chỉ nó", "parada": "trạm dừng", "debo": "tôi phải", 
+            "bajarme": "xuống (xe)", "conveniencia": "tiện lợi", "sígueme": "đi theo tôi", "allí": "đến đó", 
+            "reunión": "cuộc họp", "comenzará": "sẽ bắt đầu", "las": "những", "has": "bạn đã", "enviado": "gửi", 
+            "correo": "thư/email", "electrónico": "điện tử", "cliente": "khách hàng", "fecha": "ngày", "límite": "giới hạn/hạn chót", 
+            "proyecto": "dự án", "mañana": "ngày mai", "mi": "của tôi", "jefe": "sếp", "fuera": "bên ngoài", "oficina": "văn phòng", 
+            "devolveré": "tôi sẽ trả lại", "llamada": "cuộc gọi", "contrato": "hợp đồng", "listo": "sẵn sàng", "firmar": "ký tên", 
+            "necesitamos": "chúng tôi cần", "mejorar": "cải thiện", "nuestro": "của chúng tôi", "trabajo": "công việc", 
+            "equipo": "đội/nhóm", "piensas": "bạn nghĩ", "sobre": "về", "idea": "ý tưởng", "completamente": "hoàn toàn", 
+            "acuerdo": "đồng ý", "contigo": "với bạn", "creo": "tôi nghĩ", "sea": "là (giả định)", "buena": "tốt", 
+            "impresora": "máy in", "rota": "bị hỏng", "nuevo": "mới/lại", "pausa": "nghỉ ngơi", "almorzar": "ăn trưa", 
+            "trabajar": "làm việc", "horas": "giờ", "extras": "thêm", "ella": "cô ấy", "acaba": "vừa mới", "conseguir": "đạt được", 
+            "ascenso": "thăng chức", "él": "anh ấy", "ha": "đã", "renunciado": "từ chức", "su": "của anh ấy/cô ấy", 
+            "reenviar": "gửi lại", "archivo": "tệp", "adjunto": "đính kèm", "investigaré": "tôi sẽ xem xét", "asunto": "vấn đề", 
+            "estamos": "chúng tôi đang", "retrasados": "chậm trễ", "todos": "mọi người", "cuándo": "khi nào", 
+            "disponible": "rảnh rỗi", "hacer": "làm", "tiempo": "thời gian", "libre": "rảnh", "realmente": "thực sự", 
+            "disfruto": "tôi tận hưởng", "leyendo": "đọc", "libros": "sách", "viendo": "xem", "películas": "phim", 
+            "juegas": "bạn chơi", "deporte": "thể thao", "usualmente": "thường xuyên", "voy": "tôi đi", "nadar": "bơi", 
+            "fines": "cuối", "semana": "tuần", "tipo": "loại", "favorita": "yêu thích", "gran": "lớn", "fan": "người hâm mộ", 
+            "pop": "nhạc pop", "hiciste": "bạn đã làm", "pasado": "trước/quá khứ", "fuimos": "chúng tôi đã đi", "acampar": "cắm trại", 
+            "montañas": "núi", "sabes": "bạn biết", "tocar": "chơi (nhạc cụ)", "instrumento": "nhạc cụ", "musical": "âm nhạc", 
+            "guitarra": "đàn guitar", "interesante": "thú vị", "vas": "bạn đi", "menudo": "thường xuyên", "conciertos": "hòa nhạc", 
+            "encanta": "rất thích", "pasar": "dành (thời gian)", "familia": "gia đình", "videojuegos": "trò chơi điện tử", 
+            "pasión": "đam mê", "vamos": "hãy đi", "dar": "cho/đi", "paseo": "dạo bộ", "parque": "công viên", "juntos": "cùng nhau", 
+            "leer": "đọc", "cómics": "truyện tranh", "hornear": "nướng bánh", "entusiasta": "người đam mê", "fitness": "thể hình", 
+            "aprendiendo": "đang học", "cocinar": "nấu ăn", "fotos": "ảnh", "paisajes": "phong cảnh", "ves": "trông (có vẻ)", 
+            "cansado": "mệt mỏi", "bien": "tốt/ổn", "dolor": "cơn đau", "cabeza": "đầu", "terrible": "kinh khủng", 
+            "cogido": "mắc phải", "resfriado": "cảm lạnh", "ya": "đã", "tomado": "uống/lấy", "medicina": "thuốc", 
+            "deberías": "bạn nên", "médico": "bác sĩ", "necesito": "tôi cần", "cita": "cuộc hẹn", "dentista": "nha sĩ", 
+            "garganta": "cổ họng", "irritada": "kích ứng/đau", "algún": "một vài", "otro": "khác", "síntoma": "triệu chứng", 
+            "tenido": "đã có", "fiebre": "sốt", "alta": "cao", "desde": "từ", "anoche": "đêm qua", "descansa": "nghỉ ngơi", 
+            "bebe": "uống", "mucha": "nhiều", "presión": "huyết áp/áp lực", "arterial": "động mạch", "mariscos": "hải sản", 
+            "dijo": "đã nói", "operarme": "phẫu thuật", "deseo": "chúc/mong", "pronta": "nhanh chóng", "recuperación": "hồi phục", 
+            "estómago": "dạ dày", "mareado": "chóng mặt", "estado": "trạng thái", "sufriendo": "chịu đựng", "insomnio": "mất ngủ", 
+            "últimamente": "gần đây", "comprar": "mua", "vendas": "băng gạc", "sangrando": "chảy máu", "diente": "răng", 
+            "reserva": "đặt chỗ", "nombre": "tên", "pasaporte": "hộ chiếu", "sirve": "phục vụ", "desayuno": "bữa sáng", 
+            "piso": "tầng lầu", "habitación": "phòng", "conexión": "kết nối", "contraseña": "mật khẩu", "almohada": "cái gối", 
+            "aire": "không khí", "acondicionado": "điều hòa", "funciona": "hoạt động", "servicio": "dịch vụ", 
+            "limpieza": "dọn dẹp", "días": "ngày", "salida": "trả phòng", "dejar": "để lại", "equipaje": "hành lý", 
+            "hermosa": "đẹp", "vista": "tầm nhìn", "mar": "biển", "cambiar": "đổi", "tranquila": "yên tĩnh", 
+            "excelente": "xuất sắc", "ascensor": "thang máy", "quedado": "bị", "encerrado": "khóa ở ngoài", 
+            "arreglar": "dọn dẹp", "gimnasio": "phòng gym", "ubicado": "nằm ở", "primer": "đầu tiên", "restaurante": "nhà hàng", 
+            "cerca": "gần", "hotel": "khách sạn", "clima": "thời tiết", "lloviendo": "đang mưa", "afuera": "bên ngoài", 
+            "pronóstico": "dự báo", "dice": "nói", "estará": "sẽ (ở)", "soleado": "nắng", "odio": "ghét", "húmedo": "ẩm ướt", 
+            "parece": "có vẻ", "tormenta": "cơn bão", "temperatura": "nhiệt độ", "hace": "trời (làm)", "tanto": "quá", 
+            "frío": "lạnh", "piel": "da", "gallina": "gà", "recuerda": "nhớ", "paraguas": "cái ô", "si": "nếu", 
+            "llueve": "trời mưa", "estación": "mùa/trạm", "año": "năm", "otoño": "mùa thu", "porque": "bởi vì", "hojas": "lá", 
+            "cambian": "đổi", "nieva": "tuyết rơi", "invierno": "mùa đông", "ciudad": "thành phố", "contaminado": "ô nhiễm", 
+            "proteger": "bảo vệ", "medio": "môi trường", "ambiente": "môi trường", "apaga": "tắt", "luces": "đèn", 
+            "cuando": "khi", "salgas": "bạn rời khỏi", "cambio": "sự thay đổi", "climático": "thuộc khí hậu", "problema": "vấn đề", 
+            "grave": "nghiêm trọng", "cielo": "bầu trời", "se": "tự/nó", "despejando": "quang đãng", "brisa": "cơn gió nhẹ", 
+            "fresca": "mát mẻ", "humedad": "độ ẩm", "sonido": "âm thanh", "lluvia": "cơn mưa", "deberíamos": "chúng ta nên", 
+            "reciclar": "tái chế", "plástico": "nhựa", "absolutamente": "hoàn toàn", "maravilloso": "tuyệt vời", 
+            "triste": "buồn bã", "nervioso": "lo lắng", "examen": "bài kiểm tra", "estaba": "đã (ở)", "enojada": "tức giận", 
+            "conmigo": "với tôi", "preocupes": "lo lắng", "orgulloso": "tự hào", "hecho": "đã làm", "hemos": "chúng tôi đã", 
+            "sido": "từng là", "mejores": "tốt nhất", "amigos": "bạn bè", "infancia": "tuổi thơ", "saliendo": "hẹn hò/đi chơi", 
+            "alguien": "ai đó", "mismo": "chính", "padres": "bố mẹ", "estrictos": "nghiêm khắc", "cariñosos": "yêu thương", 
+            "grande": "lớn", "muchos": "nhiều", "haberte": "đã làm (bạn)", "lastimado": "tổn thương", "perdonarme": "tha thứ cho tôi", 
+            "agradecido": "biết ơn", "ayuda": "sự giúp đỡ", "extrañé": "đã nhớ", "estuviste": "đã (ở)", "amor": "tình yêu", 
+            "puede": "có thể", "conquistarlo": "chinh phục nó", "todo": "tất cả", "decepcionado": "thất vọng", "mal": "tệ/xấu", 
+            "humor": "tâm trạng", "emocionado": "hào hứng", "viaje": "chuyến đi", "paces": "hòa bình/hòa", "siempre": "luôn luôn", 
+            "apoya": "ủng hộ"
+        };
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        const { useState, useEffect, useRef } = React;
+
+        // ==========================================
+        // ICONS
+        // ==========================================
+        const IconBase = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+        const Mic = (props) => <IconBase {...props}><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></IconBase>;
+        const Volume2 = (props) => <IconBase {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></IconBase>;
+        const Volume1 = (props) => <IconBase {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+        const AlertCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></IconBase>;
+        const RefreshCw = (props) => <IconBase {...props}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></IconBase>;
+        const CheckCircle2 = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>;
+        const Info = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></IconBase>;
+        const ArrowLeft = (props) => <IconBase {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></IconBase>;
+        const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+        const Award = (props) => <IconBase {...props}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></IconBase>;
+        const Trophy = (props) => <IconBase {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></IconBase>;
+
+        // Dữ liệu khóa học
+        const COURSE_DATA = [
+        {
+            id: 1, title: "Phần 1: Giao tiếp Cơ bản", desc: "Chào hỏi, giới thiệu bản thân và các câu hỏi thông dụng.",
+            lessons: [
+            { vn: "Chào buổi sáng, hôm nay bạn thế nào?", es: "Buenos días, ¿cómo estás hoy?", hint: "Lưu ý dấu ¿ ngược ở đầu câu hỏi." },
+            { vn: "Tên tôi là John, rất vui được gặp bạn.", es: "Me llamo John, encantado de conocerte.", hint: "Chữ 'll' trong 'llamo' thường được phát âm giống âm 'y' hoặc 'gi'." },
+            { vn: "Bạn đến từ đâu?", es: "¿De dónde eres?", hint: "Động từ 'ser' (eres) dùng để chỉ nguồn gốc." },
+            { vn: "Tôi đến từ Việt Nam.", es: "Soy de Vietnam.", hint: "Không cần dùng chủ ngữ 'Yo' (Tôi) vì động từ 'Soy' đã thể hiện rõ." },
+            { vn: "Bạn bao nhiêu tuổi?", es: "¿Cuántos años tienes?", hint: "Chữ 'ñ' phát âm giống âm 'nh' trong tiếng Việt." },
+            { vn: "Bạn làm nghề gì?", es: "¿A qué te dedicas?", hint: "Một cách hỏi nghề nghiệp lịch sự và phổ biến." },
+            { vn: "Tôi là một sinh viên.", es: "Soy estudiante.", hint: "Khác với tiếng Anh, không dùng mạo từ (un/una) trước nghề nghiệp." },
+            { vn: "Bạn có thích nghe nhạc không?", es: "¿Te gusta escuchar música?", hint: "Cấu trúc: Te gusta + Động từ nguyên thể." },
+            { vn: "Sở thích của bạn là gì?", es: "¿Cuáles son tus pasatiempos?", hint: "Pasatiempos: Sở thích, thú vui." },
+            { vn: "Bạn có thể giúp tôi một chút được không?", es: "¿Puedes ayudarme un poco?", hint: "Động từ 'ayudar' ghép liền với đại từ 'me' thành 'ayudarme'." },
+            { vn: "Cảm ơn bạn rất nhiều.", es: "Muchas gracias.", hint: "Chữ 'c' trong 'gracias' ở Tây Ban Nha đọc như 'th', ở Mỹ Latin đọc như 's'." },
+            { vn: "Không có chi.", es: "De nada.", hint: "Câu đáp lại phổ biến nhất khi được cảm ơn." },
+            { vn: "Xin lỗi, tôi không hiểu.", es: "Lo siento, no entiendo.", hint: "Lo siento: Tôi rất tiếc/Xin lỗi." },
+            { vn: "Bạn có thể lặp lại được không?", es: "¿Podrías repetir eso por favor?", hint: "Dùng 'por favor' (làm ơn) ở cuối câu để thêm phần lịch sự." },
+            { vn: "Hẹn gặp lại bạn sau nhé.", es: "Hasta luego.", hint: "Chữ 'H' trong tiếng Tây Ban Nha luôn bị câm (không phát âm)." },
+            { vn: "Bạn có anh chị em nào không?", es: "¿Tienes hermanos o hermanas?", hint: "Hermanos: Anh em trai (hoặc chỉ chung anh chị em)." },
+            { vn: "Số điện thoại của bạn là gì?", es: "¿Cuál es tu número de teléfono?", hint: "Nhấn âm vào chữ có dấu sắc (número, teléfono)." },
+            { vn: "Bạn có dùng mạng xã hội không?", es: "¿Usas redes sociales?", hint: "Redes sociales: Mạng xã hội." },
+            { vn: "Tôi phải đi bây giờ.", es: "Tengo que irme ahora.", hint: "Cấu trúc Tener que + V: Phải làm gì đó." },
+            { vn: "Chúc bạn một ngày tốt lành.", es: "Que tengas un buen día.", hint: "Dùng thể giả định 'tengas' cho lời chúc." }
+            ]
+        },
+        {
+            id: 2, title: "Phần 2: Nhà hàng & Ăn uống", desc: "Cách đặt bàn, gọi món và thanh toán tại nhà hàng.",
+            lessons: [
+            { vn: "Tôi muốn đặt một bàn cho hai người.", es: "Me gustaría reservar una mesa para dos.", hint: "Me gustaría: Tôi muốn (rất lịch sự)." },
+            { vn: "Cho tôi xem thực đơn được không?", es: "¿Podría ver el menú por favor?", hint: "Menú: Thực đơn." },
+            { vn: "Món đặc biệt hôm nay là gì?", es: "¿Cuál es la especialidad del chef hoy?", hint: "Especialidad: Món đặc biệt." },
+            { vn: "Tôi bị dị ứng với đậu phộng.", es: "Soy alérgico a los cacahuetes.", hint: "Cacahuetes: Đậu phộng (ở TBN) / Maní (ở Mỹ Latin)." },
+            { vn: "Cho tôi một phần gà rán.", es: "Tomaré una porción de pollo frito.", hint: "Pollo: Thịt gà (nhớ đọc 'll' thành 'y')." },
+            { vn: "Đồ ăn rất ngon.", es: "La comida está muy deliciosa.", hint: "Dùng 'está' (chỉ trạng thái tạm thời) thay vì 'es' cho vị của đồ ăn." },
+            { vn: "Bạn có thể lấy thêm nước không?", es: "¿Puedes traerme un poco más de agua?", hint: "Traerme: Mang cho tôi." },
+            { vn: "Món này hơi mặn đối với tôi.", es: "Este plato está un poco salado para mí.", hint: "Salado: Mặn." },
+            { vn: "Chúng tôi muốn gọi đồ tráng miệng.", es: "Nos gustaría pedir algún postre.", hint: "Postre: Đồ tráng miệng." },
+            { vn: "Cho tôi xin hóa đơn nhé.", es: "¿Podría traerme la cuenta por favor?", hint: "La cuenta: Hóa đơn, phiếu tính tiền." },
+            { vn: "Bạn có nhận thẻ tín dụng không?", es: "¿Aceptan tarjetas de crédito?", hint: "Tarjetas: Thẻ." },
+            { vn: "Tôi sẽ trả bằng tiền mặt.", es: "Pagaré en efectivo.", hint: "Efectivo: Tiền mặt." },
+            { vn: "Không cần trả lại tiền thừa đâu.", es: "Quédate con el cambio.", hint: "Cambio: Tiền thừa." },
+            { vn: "Cho tôi gói mang về nhé.", es: "¿Puedo pedir esto para llevar?", hint: "Para llevar: Mang đi." },
+            { vn: "Cạn ly nào!", es: "¡Salud!", hint: "Salud cũng có nghĩa là sức khỏe." },
+            { vn: "Cho tôi xem thực đơn đồ uống nhé.", es: "Muéstrame el menú de bebidas por favor.", hint: "Bebidas: Đồ uống." },
+            { vn: "Món này mất bao lâu để chuẩn bị?", es: "¿Cuánto tarda este plato?", hint: "Tardar: Mất thời gian bao lâu." },
+            { vn: "Tôi ăn chay.", es: "Soy vegetariano.", hint: "Nếu bạn là nữ, hãy đổi thành 'vegetariana'." },
+            { vn: "Cho tôi thêm một ít giấy ăn.", es: "¿Puedo tener algunas servilletas extra?", hint: "Servilletas: Giấy ăn, khăn ăn." },
+            { vn: "Bạn có thể gói phần thừa lại không?", es: "¿Podrías empacar las sobras?", hint: "Sobras: Đồ ăn thừa." }
+            ]
+        },
+        {
+            id: 3, title: "Phần 3: Mua sắm & Trả giá", desc: "Mặc cả, hỏi kích cỡ và đổi trả hàng hóa.",
+            lessons: [
+            { vn: "Giá của chiếc áo này là bao nhiêu?", es: "¿Cuánto cuesta esta camisa?", hint: "Cấu trúc kinh điển để hỏi giá: ¿Cuánto cuesta...?" },
+            { vn: "Nó hơi đắt, có giảm giá không?", es: "Es un poco caro, ¿hay algún descuento?", hint: "Caro (Đắt) >< Barato (Rẻ)." },
+            { vn: "Bạn có cái này màu khác không?", es: "¿Tienes esto en un color diferente?", hint: "Color diferente: Màu khác." },
+            { vn: "Tôi đang tìm kích cỡ M.", es: "Estoy buscando la talla M.", hint: "Talla: Kích cỡ quần áo." },
+            { vn: "Phòng thử đồ ở đâu vậy?", es: "¿Dónde está el probador?", hint: "Probador: Phòng thử đồ." },
+            { vn: "Nó vừa vặn hoàn hảo.", es: "Me queda perfectamente.", hint: "Quedar: Vừa vặn (với quần áo)." },
+            { vn: "Nó hơi chật một chút.", es: "Está un poco apretado.", hint: "Apretado: Chật." },
+            { vn: "Tôi chỉ đang xem thử thôi, cảm ơn.", es: "Solo estoy mirando, gracias.", hint: "Câu từ chối khéo khi nhân viên tiếp cận." },
+            { vn: "Tôi sẽ lấy cái này.", es: "Me llevaré este.", hint: "Llevarse: Lấy, mang đi (mua)." },
+            { vn: "Tôi có thể trả lại món này không?", es: "¿Puedo devolver este artículo?", hint: "Devolver: Trả lại." },
+            { vn: "Nó bị lỗi rồi.", es: "Está defectuoso.", hint: "Defectuoso: Bị lỗi sản xuất." },
+            { vn: "Cửa hàng mở cửa đến mấy giờ?", es: "¿A qué hora cierra la tienda?", hint: "Tienda: Cửa hàng." },
+            { vn: "Cho tôi xin biên lai nhé.", es: "¿Puedo tener el recibo por favor?", hint: "Recibo: Biên lai." },
+            { vn: "Sản phẩm này đã hết hàng.", es: "Este producto está agotado.", hint: "Agotado: Hết hàng." },
+            { vn: "Mua một tặng một.", es: "Compra uno y llévate otro gratis.", hint: "Llévate otro gratis: Lấy thêm một cái miễn phí." },
+            { vn: "Cái này đang được giảm giá phải không?", es: "¿Esto está en oferta?", hint: "En oferta: Đang được giảm giá." },
+            { vn: "Tôi có thể thanh toán ở đâu?", es: "¿Dónde puedo pagar?", hint: "Pagar: Thanh toán, trả tiền." },
+            { vn: "Nó đắt quá, tôi không mua nổi.", es: "Es demasiado caro, no me lo puedo permitir.", hint: "Permitir: Đủ khả năng chi trả." },
+            { vn: "Nó có bảo hành không?", es: "¿Viene con garantía?", hint: "Garantía: Bảo hành." },
+            { vn: "Vui lòng gói quà giúp tôi.", es: "Por favor, envuélvelo para regalo.", hint: "Regalo: Món quà." }
+            ]
+        },
+        {
+            id: 4, title: "Phần 4: Đi lại & Hỏi đường", desc: "Cách bắt xe, chỉ đường và xử lý khi đi lạc.",
+            lessons: [
+            { vn: "Bạn có thể chỉ đường đến bảo tàng được không?", es: "¿Podrías mostrarme el camino al museo?", hint: "El camino: Con đường." },
+            { vn: "Trạm tàu điện ngầm gần nhất ở đâu?", es: "¿Dónde está la estación de metro más cercana?", hint: "Más cercana: Gần nhất." },
+            { vn: "Đi thẳng rồi rẽ trái ở ngã tư.", es: "Ve recto y luego gira a la izquierda en la intersección.", hint: "Izquierda: Trái >< Derecha: Phải." },
+            { vn: "Nó nằm ngay cạnh ngân hàng.", es: "Está justo al lado del banco.", hint: "Al lado de: Bên cạnh." },
+            { vn: "Từ đây đến đó bao xa?", es: "¿Qué tan lejos está de aquí?", hint: "Lejos: Xa >< Cerca: Gần." },
+            { vn: "Mất khoảng mười phút đi bộ.", es: "Tarda unos diez minutos caminando.", hint: "Caminando: Đi bộ." },
+            { vn: "Tôi có thể bắt xe buýt số 5 ở đâu?", es: "¿Dónde puedo tomar el autobús número cinco?", hint: "Dùng động từ 'Tomar' để bắt xe (Mỹ Latin), TBN hay dùng 'Coger'." },
+            { vn: "Cho tôi một vé đi đến sân bay.", es: "Me gustaría un billete para el aeropuerto.", hint: "Billete: Vé (TBN), hoặc dùng 'Boleto' (Mỹ Latin)." },
+            { vn: "Chuyến tàu tiếp theo khởi hành lúc mấy giờ?", es: "¿A qué hora sale el próximo tren?", hint: "Próximo: Tiếp theo." },
+            { vn: "Xin lỗi, tôi đến muộn vì tắc đường.", es: "Lo siento, llego tarde por el tráfico.", hint: "Tráfico: Tắc đường, giao thông." },
+            { vn: "Hãy gọi cho tôi một chiếc taxi.", es: "Por favor, llama a un taxi para mí.", hint: "Llamar: Gọi điện." },
+            { vn: "Làm ơn lái xe chậm lại.", es: "Por favor, conduce un poco más despacio.", hint: "Despacio: Chậm chạp." },
+            { vn: "Dừng lại ở góc phố kia nhé.", es: "Deténgase en esa esquina por favor.", hint: "Esquina: Góc phố." },
+            { vn: "Tôi bị lạc đường rồi.", es: "Estoy perdido.", hint: "Nếu là nữ, hãy dùng 'perdida'." },
+            { vn: "Bạn có bản đồ không?", es: "¿Tienes un mapa?", hint: "El mapa là danh từ giống đực dù tận cùng là 'a'." },
+            { vn: "Đừng đi quá nhanh.", es: "No camines tan rápido.", hint: "Rápido: Nhanh." },
+            { vn: "Bạn có thể chỉ trên bản đồ được không?", es: "¿Puedes señalarlo en el mapa?", hint: "Señalar: Chỉ ra, đánh dấu." },
+            { vn: "Tôi nên xuống ở bến nào?", es: "¿En qué parada debo bajarme?", hint: "Parada: Bến, trạm dừng." },
+            { vn: "Cửa hàng tiện lợi gần nhất ở đâu?", es: "¿Dónde está la tienda de conveniencia más cercana?", hint: "Conveniencia: Tiện lợi." },
+            { vn: "Đi theo tôi, tôi sẽ dẫn bạn đến đó.", es: "Sígueme, te llevaré allí.", hint: "Seguir: Đi theo (Sígueme = Đi theo tôi)." }
+            ]
+        },
+        {
+            id: 5, title: "Phần 5: Công việc & Văn phòng", desc: "Giao tiếp nơi công sở, họp hành và email.",
+            lessons: [
+            { vn: "Cuộc họp sẽ bắt đầu lúc hai giờ chiều.", es: "La reunión comenzará a las dos de la tarde.", hint: "Reunión: Cuộc họp." },
+            { vn: "Bạn đã gửi email cho khách hàng chưa?", es: "¿Has enviado el correo electrónico al cliente?", hint: "Correo electrónico: Email." },
+            { vn: "Hạn chót cho dự án này là ngày mai.", es: "La fecha límite para este proyecto es mañana.", hint: "Fecha límite: Deadline/Hạn chót." },
+            { vn: "Sếp của tôi đang đi vắng.", es: "Mi jefe está fuera de la oficina.", hint: "Jefe / Jefa: Sếp." },
+            { vn: "Tôi sẽ gọi lại cho bạn sau nhé.", es: "Te devolveré la llamada más tarde.", hint: "Devolver la llamada: Gọi lại." },
+            { vn: "Hợp đồng đã sẵn sàng để ký chưa?", es: "¿Está el contrato listo para firmar?", hint: "Firmar: Ký tên." },
+            { vn: "Chúng ta cần làm việc nhóm tốt hơn.", es: "Necesitamos mejorar nuestro trabajo en equipo.", hint: "Trabajo en equipo: Làm việc nhóm." },
+            { vn: "Bạn nghĩ sao về ý tưởng này?", es: "¿Qué piensas sobre esta idea?", hint: "Pensar: Suy nghĩ." },
+            { vn: "Tôi hoàn toàn đồng ý với bạn.", es: "Estoy completamente de acuerdo contigo.", hint: "De acuerdo: Đồng ý." },
+            { vn: "Tôi không nghĩ đó là ý hay.", es: "No creo que sea una buena idea.", hint: "Dùng thể giả định 'sea' sau 'No creo que'." },
+            { vn: "Máy in lại bị hỏng rồi.", es: "La impresora está rota de nuevo.", hint: "Impresora: Máy in." },
+            { vn: "Mấy giờ bạn nghỉ trưa?", es: "¿A qué hora es tu pausa para almorzar?", hint: "Almorzar: Ăn trưa." },
+            { vn: "Hôm nay tôi phải làm thêm giờ.", es: "Tengo que trabajar horas extras hoy.", hint: "Horas extras: Làm thêm giờ." },
+            { vn: "Cô ấy vừa được thăng chức.", es: "Ella acaba de conseguir un ascenso.", hint: "Ascenso: Sự thăng tiến." },
+            { vn: "Anh ấy đã nộp đơn xin nghỉ việc.", es: "Él ha renunciado a su trabajo.", hint: "Renunciar: Từ chức." },
+            { vn: "Bạn có thể gửi lại tệp đính kèm không?", es: "¿Puedes reenviar el archivo adjunto?", hint: "Archivo adjunto: Tệp đính kèm." },
+            { vn: "Tôi sẽ xem xét vấn đề này.", es: "Investigaré este asunto.", hint: "Asunto: Vấn đề, chủ đề." },
+            { vn: "Chúng ta đang bị chậm tiến độ.", es: "Estamos retrasados.", hint: "Retrasados: Bị trễ, chậm trễ." },
+            { vn: "Làm tốt lắm, mọi người!", es: "¡Buen trabajo a todos!", hint: "Lời khen ngợi nhóm thường dùng." },
+            { vn: "Khi nào bạn có thời gian rảnh?", es: "¿Cuándo estás disponible?", hint: "Disponible: Rảnh rỗi, có sẵn." }
+            ]
+        },
+        {
+            id: 6, title: "Phần 6: Sở thích & Giải trí", desc: "Nói về những gì bạn thích làm vào thời gian rảnh.",
+            lessons: [
+            { vn: "Bạn thích làm gì vào thời gian rảnh?", es: "¿Qué te gusta hacer en tu tiempo libre?", hint: "Tiempo libre: Thời gian rảnh." },
+            { vn: "Tôi rất thích đọc sách và xem phim.", es: "Realmente disfruto leyendo libros y viendo películas.", hint: "Películas: Phim ảnh." },
+            { vn: "Bạn có chơi môn thể thao nào không?", es: "¿Juegas algún deporte?", hint: "Deporte: Thể thao." },
+            { vn: "Tôi thường đi bơi vào cuối tuần.", es: "Usualmente voy a nadar los fines de semana.", hint: "Fin de semana: Cuối tuần." },
+            { vn: "Loại nhạc yêu thích của bạn là gì?", es: "¿Cuál es tu tipo de música favorita?", hint: "Từ 'música' luôn có dấu nhấn ở chữ 'u'." },
+            { vn: "Tôi là một người hâm mộ lớn của nhạc pop.", es: "Soy un gran fan de la música pop.", hint: "Gran fan: Người hâm mộ lớn." },
+            { vn: "Cuối tuần trước bạn đã làm gì?", es: "¿Qué hiciste el fin de semana pasado?", hint: "Hiciste: Quá khứ của Hacer (Làm)." },
+            { vn: "Chúng tôi đã đi cắm trại ở trên núi.", es: "Fuimos a acampar a las montañas.", hint: "Fuimos: Quá khứ của Ir (Đi)." },
+            { vn: "Bạn có biết chơi nhạc cụ nào không?", es: "¿Sabes tocar algún instrumento musical?", hint: "Dùng 'tocar' (chạm) cho việc chơi nhạc cụ." },
+            { vn: "Tôi có thể chơi guitar một chút.", es: "Puedo tocar la guitarra un poco.", hint: "Guitarra: Chữ 'u' câm, âm 'rr' uốn lưỡi rung." },
+            { vn: "Bộ phim này thực sự rất thú vị.", es: "Esta película es realmente interesante.", hint: "Interesante: Thú vị." },
+            { vn: "Bạn có hay đi xem hòa nhạc không?", es: "¿Vas a menudo a conciertos?", hint: "A menudo: Thường xuyên." },
+            { vn: "Tôi thích dành thời gian cho gia đình.", es: "Me encanta pasar tiempo con mi familia.", hint: "Pasar tiempo: Trải qua thời gian." },
+            { vn: "Trò chơi điện tử là niềm đam mê của tôi.", es: "Los videojuegos son mi pasión.", hint: "Videojuegos: Trò chơi điện tử." },
+            { vn: "Hãy cùng nhau đi dạo ở công viên nhé.", es: "Vamos a dar un paseo por el parque juntos.", hint: "Dar un paseo: Đi dạo." },
+            { vn: "Bạn có thích đọc truyện tranh không?", es: "¿Te gusta leer cómics?", hint: "Leer: Đọc (có 2 chữ e)." },
+            { vn: "Tôi thích nướng bánh vào cuối tuần.", es: "Disfruto hornear los fines de semana.", hint: "Hornear: Nướng (bánh)." },
+            { vn: "Bạn có phải là người thích tập thể dục không?", es: "¿Eres un entusiasta del fitness?", hint: "Entusiasta: Người nhiệt huyết, đam mê." },
+            { vn: "Tôi đang học cách nấu ăn.", es: "Estoy aprendiendo a cocinar.", hint: "Cocinar: Nấu ăn." },
+            { vn: "Tôi thích chụp ảnh phong cảnh.", es: "Me encanta tomar fotos de paisajes.", hint: "Tomar fotos: Chụp ảnh." }
+            ]
+        },
+        {
+            id: 7, title: "Phần 7: Sức khỏe & Y tế", desc: "Cách diễn đạt các triệu chứng và nói chuyện với bác sĩ.",
+            lessons: [
+            { vn: "Bạn trông có vẻ mệt mỏi, bạn ổn chứ?", es: "Te ves cansado, ¿estás bien?", hint: "Cansado: Mệt mỏi." },
+            { vn: "Tôi cảm thấy không được khỏe lắm.", es: "No me siento muy bien.", hint: "Sentirse: Cảm thấy." },
+            { vn: "Tôi bị đau đầu kinh khủng.", es: "Tengo un dolor de cabeza terrible.", hint: "Dolor de cabeza: Đau đầu." },
+            { vn: "Tôi nghĩ mình đã bị cảm lạnh rồi.", es: "Creo que he cogido un resfriado.", hint: "Resfriado: Cảm lạnh." },
+            { vn: "Bạn đã uống thuốc chưa?", es: "¿Ya has tomado alguna medicina?", hint: "Tomar medicina: Uống thuốc." },
+            { vn: "Bạn nên đi khám bác sĩ đi.", es: "Deberías ir a ver a un médico.", hint: "Médico: Bác sĩ." },
+            { vn: "Tôi cần đặt lịch hẹn với nha sĩ.", es: "Necesito hacer una cita con el dentista.", hint: "Cita: Cuộc hẹn." },
+            { vn: "Cổ họng của tôi rất đau.", es: "Mi garganta está muy irritada.", hint: "Garganta: Cổ họng." },
+            { vn: "Bạn có triệu chứng gì khác không?", es: "¿Tienes algún otro síntoma?", hint: "Síntoma: Triệu chứng." },
+            { vn: "Tôi bị sốt cao từ đêm qua.", es: "He tenido fiebre alta desde anoche.", hint: "Fiebre: Cơn sốt." },
+            { vn: "Hãy nghỉ ngơi và uống nhiều nước nhé.", es: "Descansa un poco y bebe mucha agua.", hint: "Agua là giống cái nhưng dùng 'el' ở số ít, ở đây 'mucha' vẫn giữ giống cái." },
+            { vn: "Huyết áp của bạn là bao nhiêu?", es: "¿Cuál es tu presión arterial?", hint: "Presión arterial: Huyết áp." },
+            { vn: "Tôi bị dị ứng với hải sản.", es: "Soy alérgico a los mariscos.", hint: "Mariscos: Hải sản." },
+            { vn: "Bác sĩ bảo tôi cần phải phẫu thuật.", es: "El médico dijo que necesito operarme.", hint: "Operarme: Được phẫu thuật." },
+            { vn: "Chúc bạn mau chóng bình phục nhé.", es: "Te deseo una pronta recuperación.", hint: "Recuperación: Sự hồi phục." },
+            { vn: "Tôi bị đau bụng.", es: "Tengo dolor de estómago.", hint: "Estómago: Dạ dày, bụng." },
+            { vn: "Tôi cảm thấy hơi chóng mặt.", es: "Me siento un poco mareado.", hint: "Mareado: Chóng mặt, say xe." },
+            { vn: "Gần đây tôi bị mất ngủ.", es: "He estado sufriendo de insomnio últimamente.", hint: "Insomnio: Mất ngủ." },
+            { vn: "Tôi cần mua vài cái băng gạc.", es: "Necesito comprar algunas vendas.", hint: "Vendas: Băng gạc." },
+            { vn: "Răng của tôi đang bị chảy máu.", es: "Me está sangrando el diente.", hint: "Sangrar: Chảy máu." }
+            ]
+        },
+        {
+            id: 8, title: "Phần 8: Khách sạn & Chỗ ở", desc: "Check-in khách sạn, yêu cầu dịch vụ và phàn nàn.",
+            lessons: [
+            { vn: "Tôi đã đặt phòng dưới tên John.", es: "Tengo una reserva a nombre de John.", hint: "Reserva: Sự đặt chỗ." },
+            { vn: "Xin vui lòng cho tôi xem hộ chiếu của bạn.", es: "Por favor muéstrame tu pasaporte.", hint: "Pasaporte: Hộ chiếu." },
+            { vn: "Bữa sáng được phục vụ từ mấy giờ?", es: "¿A qué hora se sirve el desayuno?", hint: "Desayuno: Bữa sáng." },
+            { vn: "Phòng của tôi ở tầng mấy?", es: "¿En qué piso está mi habitación?", hint: "Piso: Tầng lầu. Habitación: Phòng." },
+            { vn: "Có kết nối wifi miễn phí trong phòng không?", es: "¿Hay conexión wifi gratis en la habitación?", hint: "Gratis: Miễn phí." },
+            { vn: "Mật khẩu wifi ở đây là gì vậy?", es: "¿Cuál es la contraseña del wifi aquí?", hint: "Contraseña: Mật khẩu." },
+            { vn: "Tôi có thể xin thêm một cái gối không?", es: "¿Podría pedir una almohada extra?", hint: "Almohada: Cái gối. Chữ 'h' câm." },
+            { vn: "Điều hòa trong phòng tôi không hoạt động.", es: "El aire acondicionado de mi habitación no funciona.", hint: "Aire acondicionado: Máy điều hòa." },
+            { vn: "Dịch vụ dọn phòng có mỗi ngày không?", es: "¿Hay servicio de limpieza todos los días?", hint: "Limpieza: Sự dọn dẹp." },
+            { vn: "Mấy giờ tôi phải trả phòng?", es: "¿A qué hora es la salida?", hint: "Salida: Trả phòng (Check-out)." },
+            { vn: "Tôi có thể để lại hành lý ở đây không?", es: "¿Puedo dejar mi equipaje aquí?", hint: "Equipaje: Hành lý. Đọc âm 'j' giống chữ 'h' mạnh trong tiếng Việt." },
+            { vn: "Bạn có thể gọi cho tôi một chiếc taxi không?", es: "¿Podrías llamar a un taxi para mí?", hint: "Llamar: Gọi (chữ 'll' đọc là 'y')." },
+            { vn: "Phòng này có tầm nhìn ra biển rất đẹp.", es: "Esta habitación tiene una hermosa vista al mar.", hint: "Vista al mar: View biển." },
+            { vn: "Tôi muốn đổi sang một phòng yên tĩnh hơn.", es: "Me gustaría cambiar a una habitación más tranquila.", hint: "Tranquila: Yên tĩnh." },
+            { vn: "Cảm ơn vì dịch vụ tuyệt vời của các bạn.", es: "Gracias por su excelente servicio.", hint: "Excelente: Xuất sắc." },
+            { vn: "Có thang máy ở đây không?", es: "¿Hay un ascensor aquí?", hint: "Ascensor: Thang máy." },
+            { vn: "Cửa phòng tôi bị khóa trái rồi.", es: "Me he quedado encerrado fuera de mi habitación.", hint: "Encerrado: Bị khóa ở ngoài." },
+            { vn: "Bạn có thể dọn phòng cho tôi bây giờ được không?", es: "¿Podrías arreglar mi habitación ahora?", hint: "Arreglar: Sắp xếp, dọn dẹp." },
+            { vn: "Phòng tập thể dục nằm ở tầng một.", es: "El gimnasio está ubicado en el primer piso.", hint: "Gimnasio: Đọc âm 'g' giống âm 'h' mạnh." },
+            { vn: "Có nhà hàng nào gần khách sạn không?", es: "¿Hay algún restaurante cerca del hotel?", hint: "Cerca de: Gần với." }
+            ]
+        },
+        {
+            id: 9, title: "Phần 9: Thời tiết & Môi trường", desc: "Hỏi thăm thời tiết và câu chuyện làm quà xã giao.",
+            lessons: [
+            { vn: "Thời tiết hôm nay thế nào?", es: "¿Cómo está el clima hoy?", hint: "Clima: Thời tiết, khí hậu." },
+            { vn: "Trời đang mưa rất to ở bên ngoài.", es: "Está lloviendo mucho afuera.", hint: "Lloviendo: Đang mưa (động từ Llover)." },
+            { vn: "Dự báo thời tiết nói ngày mai sẽ nắng.", es: "El pronóstico del clima dice que mañana estará soleado.", hint: "Soleado: Có nắng." },
+            { vn: "Tôi rất ghét thời tiết ẩm ướt thế này.", es: "Realmente odio este clima húmedo.", hint: "Húmedo: Ẩm ướt. Chữ 'H' câm." },
+            { vn: "Có vẻ như sắp có bão đến.", es: "Parece que viene una tormenta.", hint: "Tormenta: Cơn bão." },
+            { vn: "Nhiệt độ hôm nay là bao nhiêu độ?", es: "¿Cuál es la temperatura hoy?", hint: "Temperatura: Nhiệt độ." },
+            { vn: "Trời lạnh quá, tôi bị nổi da gà.", es: "Hace tanto frío que tengo la piel de gallina.", hint: "Piel de gallina: Nổi da gà (da gà)." },
+            { vn: "Nhớ mang theo ô phòng khi trời mưa nhé.", es: "Recuerda llevar un paraguas por si llueve.", hint: "Paraguas: Cái ô (dù)." },
+            { vn: "Mùa yêu thích của bạn trong năm là gì?", es: "¿Cuál es tu estación favorita del año?", hint: "Estación: Mùa trong năm." },
+            { vn: "Tôi thích mùa thu vì lá đổi màu.", es: "Me gusta el otoño porque las hojas cambian de color.", hint: "Otoño: Mùa thu." },
+            { vn: "Mùa đông ở đây thường có tuyết rơi.", es: "Usualmente nieva aquí en invierno.", hint: "Invierno: Mùa đông." },
+            { vn: "Không khí ở thành phố này rất ô nhiễm.", es: "El aire en esta ciudad está muy contaminado.", hint: "Contaminado: Ô nhiễm." },
+            { vn: "Chúng ta cần bảo vệ môi trường nhiều hơn.", es: "Necesitamos proteger más el medio ambiente.", hint: "Medio ambiente: Môi trường." },
+            { vn: "Hãy tắt đèn khi rời khỏi phòng.", es: "Por favor apaga las luces cuando salgas de la habitación.", hint: "Apagar: Tắt (thiết bị điện)." },
+            { vn: "Biến đổi khí hậu là một vấn đề nghiêm trọng.", es: "El cambio climático es un problema grave.", hint: "Grave: Nghiêm trọng." },
+            { vn: "Trời đang quang mây.", es: "El cielo se está despejando.", hint: "Despejar: Quang đãng, hết mây." },
+            { vn: "Có một cơn gió nhẹ rất mát mẻ.", es: "Hay una brisa muy fresca.", hint: "Brisa: Cơn gió nhẹ." },
+            { vn: "Hôm nay độ ẩm rất cao.", es: "La humedad es muy alta hoy.", hint: "Humedad: Độ ẩm." },
+            { vn: "Tôi thích nghe tiếng mưa rơi.", es: "Me gusta escuchar el sonido de la lluvia.", hint: "Lluvia: Cơn mưa." },
+            { vn: "Chúng ta nên tái chế đồ nhựa.", es: "Deberíamos reciclar los artículos de plástico.", hint: "Reciclar: Tái chế." }
+            ]
+        },
+        {
+            id: 10, title: "Phần 10: Cảm xúc & Mối quan hệ", desc: "Nói về cảm xúc, bạn bè và người thân trong gia đình.",
+            lessons: [
+            { vn: "Hôm nay tôi cảm thấy rất tuyệt vời.", es: "Me siento absolutamente maravilloso hoy.", hint: "Maravilloso: Tuyệt vời." },
+            { vn: "Chuyện gì làm bạn buồn vậy?", es: "¿Qué te hace estar tan triste?", hint: "Triste: Buồn bã." },
+            { vn: "Tôi đang rất lo lắng về bài kiểm tra ngày mai.", es: "Estoy muy nervioso por el examen de mañana.", hint: "Nervioso: Hồi hộp, lo lắng." },
+            { vn: "Cô ấy thực sự tức giận với tôi.", es: "Ella estaba realmente enojada conmigo.", hint: "Enojado(a): Tức giận. Conmigo: Với tôi." },
+            { vn: "Đừng lo lắng, mọi chuyện sẽ ổn thôi.", es: "No te preocupes, todo estará bien.", hint: "No te preocupes: Đừng lo lắng." },
+            { vn: "Tôi rất tự hào về những gì bạn đã làm.", es: "Estoy muy orgulloso de lo que has hecho.", hint: "Orgulloso: Tự hào." },
+            { vn: "Chúng tôi đã là bạn thân từ khi còn nhỏ.", es: "Hemos sido mejores amigos desde la infancia.", hint: "Infancia: Tuổi thơ." },
+            { vn: "Bạn có đang hẹn hò với ai không?", es: "¿Estás saliendo con alguien ahora mismo?", hint: "Salir con alguien: Đi chơi, hẹn hò." },
+            { vn: "Bố mẹ tôi rất nghiêm khắc nhưng yêu thương tôi.", es: "Mis padres son muy estrictos pero cariñosos.", hint: "Cariñosos: Đầy tình yêu thương." },
+            { vn: "Tôi có một gia đình lớn với nhiều anh chị em.", es: "Tengo una familia grande con muchos hermanos.", hint: "Hermanos: Chỉ chung anh em/chị em." },
+            { vn: "Tôi thực sự xin lỗi vì đã làm bạn tổn thương.", es: "Siento mucho haberte lastimado.", hint: "Lastimar: Làm tổn thương." },
+            { vn: "Bạn có thể tha thứ cho tôi được không?", es: "¿Puedes perdonarme?", hint: "Perdonar: Tha thứ." },
+            { vn: "Tôi rất biết ơn sự giúp đỡ của bạn.", es: "Estoy muy agradecido por tu ayuda.", hint: "Agradecido: Biết ơn." },
+            { vn: "Tôi nhớ bạn rất nhiều khi bạn đi vắng.", es: "Te extrañé mucho cuando estuviste fuera.", hint: "Extrañar: Nhớ nhung." },
+            { vn: "Tình yêu có thể chinh phục mọi thứ.", es: "El amor puede conquistarlo todo.", hint: "Conquistar: Chinh phục." },
+            { vn: "Tôi thực sự thất vọng về điều đó.", es: "Estoy realmente decepcionado por eso.", hint: "Decepcionado: Thất vọng." },
+            { vn: "Cô ấy đang có tâm trạng tồi tệ.", es: "Ella está de mal humor.", hint: "Mal humor: Tâm trạng xấu, bực bội." },
+            { vn: "Tôi rất háo hức cho chuyến đi sắp tới.", es: "Estoy muy emocionado por el próximo viaje.", hint: "Emocionado: Hào hứng." },
+            { vn: "Chúng ta hãy làm hòa nhé.", es: "Vamos a hacer las paces.", hint: "Hacer las paces: Làm hòa." },
+            { vn: "Anh ấy luôn ủng hộ tôi.", es: "Él siempre me apoya.", hint: "Apoyar: Ủng hộ, giúp đỡ." }
+            ]
+        }
+        ];
+
+        // ==========================================
+        // MAIN APP COMPONENT
+        // ==========================================
+        const App = () => {
+        // --- STATES ỨNG DỤNG ---
+        const [screen, setScreen] = useState('MENU');
+        const [activePartIdx, setActivePartIdx] = useState(0);
+        const [currentLessonIdx, setCurrentLessonIdx] = useState(0);
+        const [testQuestions, setTestQuestions] = useState([]);
+        const [testScore, setTestScore] = useState(0);
+        const [testCurrentIdx, setTestCurrentIdx] = useState(0);
+        const [testEvaluated, setTestEvaluated] = useState(false);
+
+        const [isListening, setIsListening] = useState(false);
+        const [transcript, setTranscript] = useState('');
+        const [showHint, setShowHint] = useState(false);
+        const [evaluation, setEvaluation] = useState(null); 
+        const [error, setError] = useState('');
+        
+        // State cho Tính năng Tra từ điển
+        const [selectedWord, setSelectedWord] = useState(null);
+        
+        const [isPlayingTTS, setIsPlayingTTS] = useState(false);
+
+        // --- Tự động ẩn popup từ điển sau 3.5 giây ---
+        useEffect(() => {
+            if (selectedWord) {
+                const timer = setTimeout(() => setSelectedWord(null), 3500);
+                return () => clearTimeout(timer);
+            }
+        }, [selectedWord]);
+
+        // ==========================================
+        // 2. HÀM ĐỌC VĂN BẢN VÀ LỌC GIỌNG CHUẨN ĐIỆN THOẠI
+        // ==========================================
+        const playTTS = (text, customRate = null) => {
+            if (!('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel(); 
+            const cleanText = text.trim();
+            const utterance = new SpeechSynthesisUtterance(cleanText); 
+            utterance.lang = 'es-ES'; 
+
+            // --- BỘ LỌC GIỌNG "CHUẨN" CHO ĐIỆN THOẠI (iOS & ANDROID) ---
+            const voices = window.speechSynthesis.getVoices();
+            
+            // Lọc ra danh sách tất cả các giọng Tây Ban Nha có sẵn
+            let esVoices = voices.filter(v => v.lang.startsWith('es-'));
+
+            if (esVoices.length > 0) {
+                // Ưu tiên các giọng "Premium" hoặc giọng của OS native (Tốt nhất trên Điện thoại)
+                const premiumVoice = esVoices.find(v => 
+                    v.name.includes('Premium') || 
+                    v.name.includes('Google') || 
+                    v.name.includes('Monica') || 
+                    v.name.includes('Paulina') || 
+                    v.name.includes('Jorge') || 
+                    v.name.includes('Natural')
+                );
+                
+                // Nếu tìm thấy giọng xịn thì dùng, nếu không thì lấy giọng TBN đầu tiên có sẵn
+                utterance.voice = premiumVoice || esVoices[0];
+            }
+
+            if (customRate !== null) {
+                utterance.rate = customRate;
+            } else {
+                utterance.rate = cleanText.includes(' ') ? 1.0 : 0.8; 
+            }
+
+            utterance.onstart = () => setIsPlayingTTS(true);
+            utterance.onend = () => setIsPlayingTTS(false);
+            utterance.onerror = () => setIsPlayingTTS(false);
+
+            window.speechSynthesis.speak(utterance); 
+        };
+
+        // Hàm Đọc + Tra từ điển
+        const playWord = (word) => {
+            const cleanWordAudio = word.replace(/[.,!?'"¿¡]/g, '');
+            playTTS(cleanWordAudio); 
+            
+            // Lọc từ để tra từ điển
+            const wordKey = cleanWordAudio.toLowerCase();
+            const meaning = VOCAB_DICT[wordKey] || "(Đang phát âm...)";
+            
+            // Hiện Popup từ vựng
+            setSelectedWord({
+                original: cleanWordAudio,
+                meaning: meaning
+            });
+        };
+
+        // --- TÍNH ĐIỂM ---
+        const calculateScore = (spoken, target) => {
+            const cleanWord = (w) => w.toLowerCase().replace(/[.,!?'"¿¡]/g, '').trim();
+            const targetWords = target.split(' ').map(w => ({ original: w, clean: cleanWord(w) }));
+            const spokenWords = spoken.split(' ').map(cleanWord);
+            
+            let correctCount = 0;
+            const wordFeedback = targetWords.map(tw => {
+                const isCorrect = spokenWords.includes(tw.clean);
+                if (isCorrect) correctCount++;
+                return { word: tw.original, isCorrect };
+            });
+
+            const score = Math.round((correctCount / targetWords.length) * 100);
+            return { score, wordFeedback };
+        };
+
+        // --- BẮT ĐẦU NGHE (MICRO) - ĐÃ TỐI ƯU CHO MOBILE ---
+        const handleListen = async (targetText) => {
+            setError(''); 
+            setTranscript(''); 
+            setEvaluation(null); 
+            setTestEvaluated(false); 
+            setSelectedWord(null);
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+            setIsPlayingTTS(false); 
+            
+            // Khởi tạo mới SpeechRecognition TẠI ĐÂY thay vì dùng useRef 
+            // Cách này giúp mobile không bị "chết" process khi tab thu nhỏ/để lâu
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                setError('Trình duyệt trên điện thoại này không hỗ trợ nhận diện giọng nói. Hãy dùng Safari (iOS) hoặc Chrome (Android).');
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript;
+                setTranscript(spokenText);
+                const result = calculateScore(spokenText, targetText);
+                setEvaluation(result);
+                setIsListening(false);
+
+                if (screen === 'TEST') {
+                    setTestEvaluated(true);
+                    if (result.score >= 80) setTestScore(prev => prev + 1);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Lỗi Micro:", event.error);
+                if (event.error === 'not-allowed') {
+                    setError('Bạn chưa cấp quyền Micro! Hãy kiểm tra cài đặt trình duyệt.');
+                } else if (event.error === 'no-speech') {
+                    setError('Không nghe thấy gì. Bạn thử nói to và rõ hơn nhé.');
+                } else if (event.error === 'network') {
+                    setError('Cần kết nối mạng Internet để nhận diện giọng nói.');
+                } else if (event.error !== 'aborted') {
+                    setError(`Lỗi micro (${event.error}). Thử tải lại trang.`);
+                }
+                setIsListening(false);
+            };
+            
+            recognition.onend = () => {
+                setIsListening(false);
+            };
+
+            try { 
+                recognition.start(); 
+                setIsListening(true); 
+            } catch (e) { 
+                console.error(e);
+                setError('Micro đang bận hoặc bị lỗi. Hãy thử tải lại trang.');
+                setIsListening(false);
+            }
+        };
+
+        // --- ĐIỀU HƯỚNG ---
+        const goHome = () => { setScreen('MENU'); resetStates(); };
+        const startLearn = (partIdx) => { setActivePartIdx(partIdx); setCurrentLessonIdx(0); resetStates(); setScreen('LEARN'); };
+        const startTest = (partIdx) => {
+            const shuffled = [...COURSE_DATA[partIdx].lessons].sort(() => 0.5 - Math.random());
+            setActivePartIdx(partIdx); setTestQuestions(shuffled); setTestCurrentIdx(0); setTestScore(0); resetStates(); setScreen('TEST');
+        };
+        const resetStates = () => { 
+            setTranscript(''); setEvaluation(null); setShowHint(false); setError(''); 
+            setTestEvaluated(false); 
+            setIsPlayingTTS(false);
+            setSelectedWord(null);
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+        };
+        const handleRetry = () => {
+            setTranscript(''); 
+            setEvaluation(null); 
+            setError(''); 
+            setIsPlayingTTS(false);
+            setSelectedWord(null);
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+        };
+        const handleNextLearn = () => { if (currentLessonIdx < COURSE_DATA[activePartIdx].lessons.length - 1) { setCurrentLessonIdx(currentLessonIdx + 1); resetStates(); } };
+        const handleNextTest = () => { if (testCurrentIdx < testQuestions.length - 1) { setTestCurrentIdx(testCurrentIdx + 1); resetStates(); } else { setScreen('RESULT'); } };
+
+        // --- RENDER MÀN HÌNH CHÍNH (MENU) ---
+        if (screen === 'MENU') {
+            return (
+            <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4 font-sans sm:py-8">
+                <div className="w-full max-w-[400px] h-[800px] max-h-[90vh] bg-gray-50 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col border-[8px] border-gray-800 relative">
+                <div className="bg-amber-400 p-6 pt-10 pb-8 text-gray-900 rounded-b-3xl shadow-sm relative">
+                    <h1 className="text-3xl font-black mb-1">BobSpeaker</h1>
+                    <p className="font-medium opacity-80 flex items-center gap-1.5">Luyện Nói Tây Ban Nha 🇪🇸</p>
+                </div>
+                
+                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 pb-8">
+                    {COURSE_DATA.map((part, idx) => (
+                    <div key={part.id} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3">
+                        <div className="flex items-start gap-3">
+                        <div className="bg-amber-100 text-amber-600 p-3 rounded-xl shrink-0"><BookOpen size={24} /></div>
+                        <div>
+                            <h3 className="font-bold text-gray-800 text-lg leading-tight">{part.title}</h3>
+                            <p className="text-sm text-gray-500 line-clamp-2 mt-1">{part.desc}</p>
+                            <p className="text-xs text-amber-500 font-bold mt-1">{part.lessons.length} Bài học</p>
+                        </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                        <button onClick={() => startLearn(idx)} className="bg-blue-50 text-blue-600 font-semibold py-2.5 rounded-xl text-sm hover:bg-blue-100 transition-colors">Học ngay</button>
+                        <button onClick={() => startTest(idx)} className="bg-amber-50 text-amber-600 font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-1.5 hover:bg-amber-100 transition-colors"><Award size={16} /> Kiểm tra</button>
+                        </div>
+                    </div>
+                    ))}
+                </div>
+                </div>
+            </div>
+            );
+        }
+
+        // --- RENDER MÀN HÌNH KẾT QUẢ ---
+        if (screen === 'RESULT') {
+            const percentage = Math.round((testScore / testQuestions.length) * 100);
+            return (
+            <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4 font-sans sm:py-8">
+                <div className="w-full max-w-[400px] h-[800px] max-h-[90vh] bg-white rounded-[2.5rem] shadow-2xl relative flex flex-col border-[8px] border-gray-800 p-8 items-center text-center pt-24">
+                <Trophy size={80} className={`${percentage >= 80 ? 'text-amber-400' : 'text-gray-300'} mb-6`} />
+                <h2 className="text-3xl font-black text-gray-800 mb-2">Hoàn thành!</h2>
+                <p className="text-gray-500 font-medium mb-8">Bài kiểm tra: {COURSE_DATA[activePartIdx].title}</p>
+                
+                <div className="bg-gray-50 w-full rounded-2xl p-6 mb-8 border border-gray-100">
+                    <p className="text-sm text-gray-400 uppercase tracking-widest font-bold mb-2">Số câu đúng</p>
+                    <div className="text-5xl font-black text-blue-600">{testScore} <span className="text-2xl text-gray-400">/ {testQuestions.length}</span></div>
+                </div>
+
+                <div className="flex flex-col gap-3 w-full mt-auto">
+                    <button onClick={() => startTest(activePartIdx)} className="bg-amber-400 text-gray-900 font-bold py-4 rounded-xl shadow-lg shadow-amber-200">Làm lại bài kiểm tra</button>
+                    <button onClick={goHome} className="bg-gray-100 text-gray-600 font-bold py-4 rounded-xl hover:bg-gray-200">Về trang chủ</button>
+                </div>
+                </div>
+            </div>
+            );
+        }
+
+        // --- RENDER MÀN HÌNH LUYỆN TẬP & KIỂM TRA ---
+        const isTest = screen === 'TEST';
+        const currentLessonList = isTest ? testQuestions : COURSE_DATA[activePartIdx].lessons;
+        const currentGlobalIdx = isTest ? testCurrentIdx : currentLessonList;
+        const lesson = currentLessonList[isTest ? testCurrentIdx : currentLessonIdx];
+        const progress = ((isTest ? testCurrentIdx : currentLessonIdx) / currentLessonList.length) * 100;
+
+        return (
+            <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4 font-sans sm:py-8">
+            <div className="w-full max-w-[400px] h-[800px] max-h-[90vh] bg-white rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col border-[8px] border-gray-800">
+                
+                {/* --- POPUP TỪ ĐIỂN --- */}
+                {selectedWord && (
+                    <div className="absolute top-24 left-1/2 transform -translate-x-1/2 z-50 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-[0_10px_25px_-5px_rgba(0,0,0,0.3)] flex flex-col items-center animate-fade-in-up border border-gray-700 w-max max-w-[85%] text-center pointer-events-none">
+                        <span className="text-amber-400 font-black text-lg tracking-wide">{selectedWord.original}</span>
+                        <span className="text-gray-200 text-sm mt-0.5">{selectedWord.meaning}</span>
+                        {/* Mũi tên trỏ xuống */}
+                        <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[8px] border-r-[8px] border-t-[8px] border-l-transparent border-r-transparent border-t-gray-900"></div>
+                    </div>
+                )}
+
+                {/* Header App */}
+                <div className={`px-4 pt-8 pb-4 flex items-center justify-between z-10 ${isTest ? 'bg-indigo-50' : 'bg-white'}`}>
+                <button onClick={goHome} className="text-gray-400 hover:text-gray-600 p-2"><ArrowLeft size={24} /></button>
+                <div className="flex-1 mx-2 h-2.5 bg-gray-200 rounded-full overflow-hidden">
+                    <div className={`h-full transition-all duration-500 ease-out rounded-full ${isTest ? 'bg-indigo-500' : 'bg-amber-400'}`} style={{ width: `${progress}%` }} />
+                </div>
+                <div className={`font-bold text-sm px-2 ${isTest ? 'text-indigo-600' : 'text-amber-500'}`}>
+                    {(isTest ? testCurrentIdx : currentLessonIdx) + 1}/{currentLessonList.length}
+                </div>
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 px-6 flex flex-col pt-4 overflow-y-auto pb-44">
+                <div className="mb-3">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${isTest ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}`}>
+                    {isTest ? 'Chế độ kiểm tra' : 'Luyện nói'}
+                    </span>
+                </div>
+
+                <h2 className="text-2xl font-bold text-gray-800 mb-6 leading-snug">"{lesson.vn}"</h2>
+
+                {!isTest && (
+                    <>
+                    {!showHint && !evaluation ? (
+                        <button onClick={() => setShowHint(true)} className="w-full py-4 border-2 border-dashed border-gray-300 rounded-2xl text-gray-500 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                        <Info size={20} /> Xem gợi ý & Tra từ
+                        </button>
+                    ) : (
+                        <div className="bg-blue-50 rounded-2xl p-5 border border-blue-100">
+                        <div className="flex justify-between items-start mb-3">
+                            <p className="text-blue-900 font-semibold text-xl leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1 flex-1">
+                            {evaluation ? (
+                                evaluation.wordFeedback.map((item, i) => (
+                                <span 
+                                    key={i} 
+                                    onClick={() => playWord(item.word)}
+                                    className={`cursor-pointer hover:opacity-70 transition-opacity ${item.isCorrect ? "text-green-600" : "text-red-500 underline decoration-wavy decoration-red-300"}`}
+                                >
+                                    {item.word}
+                                </span>
+                                ))
+                            ) : ( 
+                                lesson.es.split(' ').map((word, idx) => (
+                                <span 
+                                    key={idx} 
+                                    onClick={() => playWord(word)} 
+                                    className="cursor-pointer hover:text-blue-600 hover:bg-blue-100 rounded px-1 -mx-1 transition-colors"
+                                >
+                                    {word}
+                                </span>
+                                ))
+                            )}
+                            </p>
+                            
+                            <div className="flex gap-1 ml-2 shrink-0">
+                            <button onClick={() => playTTS(lesson.es, 0.5)} className={`bg-white p-2 rounded-full shadow-sm transition-all ${isPlayingTTS ? 'text-blue-400 animate-pulse' : 'text-blue-600 hover:bg-blue-50'}`} title="Đọc chậm">
+                                <Volume1 size={20} />
+                            </button>
+                            <button onClick={() => playTTS(lesson.es, 0.85)} className={`bg-white p-2 rounded-full shadow-sm transition-all ${isPlayingTTS ? 'text-blue-400 animate-pulse' : 'text-blue-600 hover:bg-blue-50'}`} title="Đọc bình thường">
+                                <Volume2 size={20} />
+                            </button>
+                            </div>
+                        </div>
+                        <div className="text-sm text-blue-700 opacity-80 border-t border-blue-200 pt-3 flex items-center justify-between mt-2">
+                            <span>💡 {lesson.hint}</span>
+                            <span className="text-[10px] font-bold text-blue-500 bg-blue-100 px-2 py-1 rounded-full whitespace-nowrap ml-2">Chạm từ để tra nghĩa</span>
+                        </div>
+                        </div>
+                    )}
+                    </>
+                )}
+
+                {isTest && testEvaluated && evaluation && (
+                    <div className="bg-indigo-50 rounded-2xl p-5 border border-indigo-100 mt-2">
+                        <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                            <p className="text-xs uppercase font-bold text-indigo-400 mb-2">Đáp án chính xác (chạm tra từ):</p>
+                            <p className="text-indigo-900 font-semibold text-xl leading-relaxed flex flex-wrap gap-x-1.5 gap-y-1">
+                            {evaluation.wordFeedback.map((item, i) => (
+                                <span 
+                                key={i} 
+                                onClick={() => playWord(item.word)}
+                                className={`cursor-pointer hover:opacity-70 transition-opacity ${item.isCorrect ? "text-green-600" : "text-red-500 underline decoration-wavy decoration-red-300"}`}
+                                >
+                                {item.word}
+                                </span>
+                            ))}
+                            </p>
+                        </div>
+                        
+                        <div className="flex gap-1 ml-2 shrink-0">
+                            <button onClick={() => playTTS(lesson.es, 0.5)} className={`bg-white p-2 rounded-full shadow-sm transition-all ${isPlayingTTS ? 'text-indigo-400 animate-pulse' : 'text-indigo-600 hover:bg-indigo-50'}`} title="Đọc chậm">
+                            <Volume1 size={20} />
+                            </button>
+                            <button onClick={() => playTTS(lesson.es, 0.85)} className={`bg-white p-2 rounded-full shadow-sm transition-all ${isPlayingTTS ? 'text-indigo-400 animate-pulse' : 'text-indigo-600 hover:bg-indigo-50'}`} title="Đọc bình thường">
+                            <Volume2 size={20} />
+                            </button>
+                        </div>
+                        </div>
+                    </div>
+                )}
+
+                {error && <div className="mt-4 p-3 bg-red-50 text-red-600 rounded-xl text-sm flex items-center gap-2"><AlertCircle size={16} /> {error}</div>}
+
+                {transcript && !isListening && (
+                    <div className="mt-4">
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Bạn đã nói:</p>
+                    <p className="text-gray-600 italic bg-gray-50 p-4 rounded-xl border border-gray-100">"{transcript}"</p>
+                    </div>
+                )}
+                </div>
+
+                {/* Footer Controls */}
+                <div className="absolute bottom-0 left-0 w-full bg-white border-t border-gray-100 px-6 py-6 flex flex-col items-center pb-8 z-20">
+                {evaluation && (
+                    <div className="w-full flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                        {evaluation.score >= 80 ? (
+                        <span className="flex items-center gap-1.5 text-green-600 font-bold bg-green-50 px-3 py-1.5 rounded-lg whitespace-nowrap"><CheckCircle2 size={18} /> Tuyệt!</span>
+                        ) : (
+                        <span className="flex items-center gap-1.5 text-red-600 font-bold bg-red-50 px-3 py-1.5 rounded-lg whitespace-nowrap">Đạt {evaluation.score}%</span>
+                        )}
+                    </div>
+                    
+                    <div className="flex gap-2">
+                        {!isTest && (
+                        <button onClick={handleRetry} className="bg-gray-100 text-gray-700 px-4 py-2.5 rounded-xl font-bold flex items-center gap-1 hover:bg-gray-200 transition-colors">
+                            <RefreshCw size={18} /> Thử lại
+                        </button>
+                        )}
+                        
+                        {!isTest && currentLessonIdx === currentLessonList.length - 1 ? (
+                        <button onClick={() => startTest(activePartIdx)} className="bg-amber-500 text-white px-4 py-2.5 rounded-xl font-bold flex items-center gap-1 animate-pulse">
+                            Kiểm tra <Award size={18} />
+                        </button>
+                        ) : (
+                        <button onClick={isTest ? handleNextTest : handleNextLearn} className="bg-gray-900 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-1">
+                            Tiếp <ChevronRight size={18} />
+                        </button>
+                        )}
+                    </div>
+                    </div>
+                )}
+
+                <button
+                    onClick={() => handleListen(lesson.es)}
+                    disabled={evaluation !== null || (isTest && testEvaluated)} 
+                    className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 ${
+                    isListening ? 'bg-red-500 text-white shadow-[0_0_0_8px_rgba(239,68,68,0.2)] animate-pulse-ring' 
+                        : (evaluation || (isTest && testEvaluated)) ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : isTest ? 'bg-indigo-500 text-white shadow-xl shadow-indigo-200 hover:scale-105 active:scale-95'
+                        : 'bg-amber-400 text-gray-900 shadow-xl shadow-amber-200 hover:scale-105 active:scale-95'
+                    }`}
+                >
+                    <Mic size={isListening ? 32 : 36} />
+                </button>
+                <p className="text-gray-400 text-sm mt-3 font-medium">
+                    {isListening ? 'Đang nghe...' : (isTest && testEvaluated) ? 'Bấm Tiếp để sang câu sau' : evaluation ? 'Đã ghi âm xong' : 'Chạm để nói'}
+                </p>
+                </div>
+            </div>
+            </div>
+        );
+        }
+
+        // --- Render the App ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
